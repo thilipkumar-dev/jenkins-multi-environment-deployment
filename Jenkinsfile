@@ -51,16 +51,21 @@ pipeline {
 
         stage('Automated Testing') {
             when {
-                expression { params.RUN_TESTS }
+                expression {
+                    params.RUN_TESTS == true
+                }
             }
             steps {
                 bat '"%PYTHON%" -m pytest -v'
+                echo 'Automated tests completed successfully'
             }
         }
 
         stage('Production Approval') {
             when {
-                expression { params.APP_ENV == 'production' }
+                expression {
+                    params.APP_ENV == 'production'
+                }
             }
             steps {
                 input(
@@ -94,8 +99,18 @@ pipeline {
             steps {
                 bat """
                     if not exist "deployments\\%APP_ENV%\\app.py" exit /b 1
+
                     if not exist "deployments\\%APP_ENV%\\deployment-info.txt" exit /b 1
-                    echo Deployment verification successful
+
+                    echo Deployment files verified successfully
+                """
+            }
+        }
+
+        stage('Automated Health Check') {
+            steps {
+                bat """
+                    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\health_check.ps1 -PythonPath "%PYTHON%" -Environment "%APP_ENV%"
                 """
             }
         }
@@ -104,8 +119,11 @@ pipeline {
     post {
         success {
             echo 'Jenkins pipeline completed successfully!'
-            archiveArtifacts artifacts: 'deployments/**/*',
-                             fingerprint: true
+
+            archiveArtifacts(
+                artifacts: 'deployments/**/*',
+                fingerprint: true
+            )
         }
 
         failure {
