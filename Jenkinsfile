@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    environment {
+        PYTHON = 'C:/Users/Thilipkumar/AppData/Local/Python/pythoncore-3.15-64/python.exe'
+    }
+
     options {
         timestamps()
         buildDiscarder(logRotator(
@@ -25,7 +29,7 @@ pipeline {
         booleanParam(
             name: 'RUN_TESTS',
             defaultValue: true,
-            description: 'Run automated tests before deployment'
+            description: 'Run automated tests'
         )
     }
 
@@ -40,18 +44,17 @@ pipeline {
 
         stage('Setup Python') {
             steps {
-                bat 'python --version'
-                bat 'python -m pip install -r requirements.txt'
+                bat '"%PYTHON%" --version'
+                bat '"%PYTHON%" -m pip install -r requirements.txt'
             }
         }
 
         stage('Automated Testing') {
             when {
-                expression { params.RUN_TESTS == true }
+                expression { params.RUN_TESTS }
             }
             steps {
-                bat 'python -m pytest -v'
-                echo 'All automated tests completed'
+                bat '"%PYTHON%" -m pytest -v'
             }
         }
 
@@ -61,8 +64,8 @@ pipeline {
             }
             steps {
                 input(
-                    message: 'Approve deployment to PRODUCTION?',
-                    ok: 'Approve Deployment'
+                    message: 'Approve production deployment?',
+                    ok: 'Approve'
                 )
             }
         }
@@ -71,21 +74,19 @@ pipeline {
             steps {
                 bat """
                     if not exist "deployments\\%APP_ENV%" mkdir "deployments\\%APP_ENV%"
-                    
+
                     xcopy /E /I /Y config "deployments\\%APP_ENV%\\config"
-                    
+
                     copy /Y app.py "deployments\\%APP_ENV%\\app.py"
-                    
+
                     copy /Y requirements.txt "deployments\\%APP_ENV%\\requirements.txt"
-                    
+
                     echo Environment: %APP_ENV% > "deployments\\%APP_ENV%\\deployment-info.txt"
-                    
+
                     echo Version: %VERSION% >> "deployments\\%APP_ENV%\\deployment-info.txt"
-                    
+
                     echo Deployment successful >> "deployments\\%APP_ENV%\\deployment-info.txt"
                 """
-
-                echo "Application packaged for ${params.APP_ENV}"
             }
         }
 
@@ -93,14 +94,11 @@ pipeline {
             steps {
                 bat """
                     if not exist "deployments\\%APP_ENV%\\app.py" exit /b 1
-                    
                     if not exist "deployments\\%APP_ENV%\\deployment-info.txt" exit /b 1
-                    
                     echo Deployment verification successful
                 """
             }
         }
-
     }
 
     post {
