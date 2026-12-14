@@ -106,3 +106,20 @@ Through this project, I gained practical experience in Jenkins pipeline automati
 
 ## Author
 Thilip Kumar
+
+## Project Screenshots
+
+### 1. Jenkins Dashboard
+![Jenkins Dashboard](screenshots/01-jenkins-dashboard.png)
+
+### 2. Build Parameters
+![Build Parameters](screenshots/02-build-parameters.png)
+
+### 3. Development Deployment
+![Development Build](screenshots/03-development-build.png)
+
+### 4. Staging Deployment
+![Staging Build](screenshots/04-staging-build.png)
+
+### 5. Production Deployment
+![Production Build](screenshots/05-production-build.png)
